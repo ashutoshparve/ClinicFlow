@@ -1,21 +1,46 @@
 
 require("dotenv").config();
+console.log("CLINICFLOW UPDATED SERVER.JS IS RUNNING");
 
 const express = require("express");
 const mongoose = require("mongoose");
+const authRoutes = require("./routes/authRoutes");
 
 const app = express();
+console.log("RUNNING FILE:", __filename);
+
+app.get("/ping", (req, res) => {
+    res.send("PONG - ClinicFlow server is working!");
+});
+
+console.log("DIAGNOSTIC ROUTE VERSION 2");
+
+app.get("/api/auth/test", (req, res) => {
+    console.log("TEST ROUTE WAS CALLED");
+    res.send("Diagnostic route is working!");
+});
 
 const PORT = process.env.PORT || 5000;
 
 // Middleware
 app.use(express.json());
 
+
+app.use("/api/auth", authRoutes);
+
+
+
 // Test route
 app.get("/", (req, res) => {
     res.send("ClinicFlow Backend is running!");
 });
 
+
+app.use((req, res) => {
+    console.log("REQUEST RECEIVED:", req.method, req.url);
+
+    res.status(404).send("ClinicFlow: Route not found");
+});
 // Connect MongoDB and start server
 async function startServer() {
     try {

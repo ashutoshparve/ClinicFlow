@@ -29,6 +29,17 @@ const appointmentSchema = new mongoose.Schema(
             type: String,
             trim: true
         },
+                consultationNotes: {
+            type: String,
+            trim: true,
+            default: ""
+        },
+
+        consultationSummary: {
+            type: String,
+            trim: true,
+            default: ""
+        },
 
         status: {
             type: String,

@@ -275,5 +275,68 @@ router.patch(
     }
 );
 
+// Doctor saves or updates consultation notes
+router.patch(
+    "/:appointmentId/consultation-notes",
+    authMiddleware,
+    authorizeRole("doctor"),
+    async (req, res) => {
+        try {
+            const { consultationNotes } = req.body;
 
+            // Validate notes
+            if (
+                typeof consultationNotes !== "string" ||
+                !consultationNotes.trim()
+            ) {
+                return res.status(400).json({
+                    message: "Consultation notes are required"
+                });
+            }
+
+            // Find appointment assigned to this doctor
+            const appointment = await Appointment.findOne({
+                _id: req.params.appointmentId,
+                doctorId: req.user.userId,
+                clinicId: req.user.clinicId
+            });
+
+            if (!appointment) {
+                return res.status(404).json({
+                    message: "Appointment not found or not assigned to you"
+                });
+            }
+
+            // Notes can only be saved after consultation is completed
+            if (appointment.status !== "completed") {
+                return res.status(400).json({
+                    message: "Complete the appointment before saving consultation notes"
+                });
+            }
+
+            // Save or update notes
+            appointment.consultationNotes = consultationNotes.trim();
+
+            await appointment.save();
+
+            return res.status(200).json({
+                message: "Consultation notes saved successfully",
+                consultationNotes: appointment.consultationNotes
+            });
+
+        } catch (error) {
+            console.error("Consultation notes error:", error);
+
+            if (error.name === "CastError") {
+                return res.status(400).json({
+                    message: "Invalid appointment ID"
+                });
+            }
+
+            return res.status(500).json({
+                message: "Failed to save consultation notes"
+            });
+        }
+    }
+);
 module.exports = router;

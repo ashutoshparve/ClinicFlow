@@ -1,0 +1,78 @@
+const express = require("express");
+const Appointment = require("../models/Appointment");
+const User = require("../models/User");
+const authMiddleware = require("../middleware/authMiddleware");
+const authorizeRole = require("../middleware/authorizeRole");
+
+const router = express.Router();
+
+// Patient books an appointment
+router.post(
+    "/",
+    authMiddleware,
+    authorizeRole("patient"),
+    async (req, res) => {
+        try {
+            const { doctorId, appointmentDate, reason } = req.body;
+
+            // Validate required fields
+            if (!doctorId || !appointmentDate) {
+                return res.status(400).json({
+                    message: "Doctor ID and appointment date are required"
+                });
+            }
+
+            // Validate appointment date
+            const parsedDate = new Date(appointmentDate);
+
+            if (isNaN(parsedDate.getTime()) || parsedDate <= new Date()) {
+                return res.status(400).json({
+                    message: "Please provide a valid future appointment date"
+                });
+            }
+
+            // Find doctor within the patient's clinic
+            const doctor = await User.findOne({
+                _id: doctorId,
+                clinicId: req.user.clinicId,
+                role: "doctor",
+                isActive: true
+            });
+
+            if (!doctor) {
+                return res.status(404).json({
+                    message: "Doctor not found in your clinic"
+                });
+            }
+
+            // Create appointment
+            const appointment = await Appointment.create({
+                clinicId: req.user.clinicId,
+                patientId: req.user.userId,
+                doctorId,
+                appointmentDate: parsedDate,
+                reason
+            });
+
+            return res.status(201).json({
+                message: "Appointment booked successfully",
+                appointment
+            });
+
+        } catch (error) {
+            if (error.code === 11000) {
+                return res.status(409).json({
+                    message: "This doctor already has an appointment at this time"
+                });
+            }
+
+            console.error("Appointment booking error:", error);
+
+            return res.status(500).json({
+                message: "Appointment booking failed"
+            });
+        }
+    }
+);
+
+module.exports = router;

@@ -286,4 +286,88 @@ router.post(
         }
     }
 );
+
+
+
+// Patient registration
+router.post("/register-patient", async (req, res) => {
+    try {
+        const { name, email, password, phone, clinicEmail } = req.body;
+
+        // Validate required fields
+        if (!name || !email || !password || !clinicEmail) {
+            return res.status(400).json({
+                message: "Name, email, password and clinic email are required"
+            });
+        }
+
+        if (password.length < 8) {
+            return res.status(400).json({
+                message: "Password must contain at least 8 characters"
+            });
+        }
+
+        // Find the clinic
+        const clinic = await Clinic.findOne({
+            email: clinicEmail.trim().toLowerCase()
+        });
+
+        if (!clinic) {
+            return res.status(404).json({
+                message: "Clinic not found"
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        // Check for existing patient in this clinic
+        const existingUser = await User.findOne({
+            clinicId: clinic._id,
+            email: normalizedEmail
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                message: "An account with this email already exists in this clinic"
+            });
+        }
+
+        // Hash password
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        // Create patient account
+        const newPatient = await User.create({
+            clinicId: clinic._id,
+            name,
+            email: normalizedEmail,
+            password: hashedPassword,
+            phone,
+            role: "patient"
+        });
+
+        return res.status(201).json({
+            message: "Patient registered successfully",
+            patient: {
+                id: newPatient._id,
+                name: newPatient.name,
+                email: newPatient.email,
+                role: newPatient.role,
+                clinicId: newPatient.clinicId
+            }
+        });
+
+    } catch (error) {
+        console.error("Patient registration error:", error);
+
+        if (error.code === 11000) {
+            return res.status(409).json({
+                message: "An account with this email already exists in this clinic"
+            });
+        }
+
+        return res.status(500).json({
+            message: "Patient registration failed"
+        });
+    }
+});
 module.exports = router;

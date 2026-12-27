@@ -6,6 +6,7 @@ const jwt = require("jsonwebtoken");
 const Clinic = require("../models/Clinic");
 const User = require("../models/User");
 const authMiddleware = require("../middleware/authMiddleware");
+const authorizeRole = require("../middleware/authorizeRole");
 
 const router = express.Router();
 
@@ -190,4 +191,99 @@ router.get("/profile", authMiddleware, async (req, res) => {
         });
     }
 });
+
+
+
+// Admin-only test route
+router.get(
+    "/admin-test",
+    authMiddleware,
+    authorizeRole("admin"),
+    (req, res) => {
+        return res.status(200).json({
+            message: "Welcome Admin! You have access to this route."
+        });
+    }
+);
+
+
+
+
+
+// Admin creates doctor or receptionist accounts
+router.post(
+    "/register-staff",
+    authMiddleware,
+    authorizeRole("admin"),
+    async (req, res) => {
+        try {
+            const { name, email, password, phone, role } = req.body;
+
+            // Validate required fields
+            if (!name || !email || !password || !role) {
+                return res.status(400).json({
+                    message: "Name, email, password and role are required"
+                });
+            }
+
+            // Only doctor and receptionist accounts can be created
+            if (!["doctor", "receptionist"].includes(role)) {
+                return res.status(400).json({
+                    message: "Invalid staff role"
+                });
+            }
+
+            if (password.length < 8) {
+                return res.status(400).json({
+                    message: "Password must contain at least 8 characters"
+                });
+            }
+
+            const normalizedEmail = email.trim().toLowerCase();
+
+            // Check whether this email already exists in this clinic
+            const existingUser = await User.findOne({
+                clinicId: req.user.clinicId,
+                email: normalizedEmail
+            });
+
+            if (existingUser) {
+                return res.status(409).json({
+                    message: "User already exists in this clinic"
+                });
+            }
+
+            // Hash password
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            // Create staff account
+            const newStaff = await User.create({
+                clinicId: req.user.clinicId,
+                name,
+                email: normalizedEmail,
+                password: hashedPassword,
+                phone,
+                role
+            });
+
+            return res.status(201).json({
+                message: "Staff account created successfully",
+                staff: {
+                    id: newStaff._id,
+                    name: newStaff.name,
+                    email: newStaff.email,
+                    role: newStaff.role,
+                    clinicId: newStaff.clinicId
+                }
+            });
+
+        } catch (error) {
+            console.error("Staff registration error:", error);
+
+            return res.status(500).json({
+                message: "Unable to create staff account"
+            });
+        }
+    }
+);
 module.exports = router;

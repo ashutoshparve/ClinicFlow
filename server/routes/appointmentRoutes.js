@@ -213,4 +213,67 @@ router.get(
     }
 );
 
+
+
+// Doctor and receptionist update appointment status
+router.patch(
+    "/:appointmentId/status",
+    authMiddleware,
+    authorizeRole("doctor", "receptionist"),
+    async (req, res) => {
+        try {
+            const { status } = req.body;
+
+            // Validate requested status
+            if (!["completed", "cancelled"].includes(status)) {
+                return res.status(400).json({
+                    message: "Status must be completed or cancelled"
+                });
+            }
+
+            // Find appointment in the user's clinic
+            const appointment = await Appointment.findOne({
+                _id: req.params.appointmentId,
+                clinicId: req.user.clinicId
+            });
+
+            if (!appointment) {
+                return res.status(404).json({
+                    message: "Appointment not found"
+                });
+            }
+
+            // Only booked appointments can be updated
+            if (appointment.status !== "booked") {
+                return res.status(400).json({
+                    message: "Only booked appointments can be updated"
+                });
+            }
+
+            // Update appointment status
+            appointment.status = status;
+            await appointment.save();
+
+            return res.status(200).json({
+                message: "Appointment status updated successfully",
+                appointment
+            });
+
+        } catch (error) {
+            console.error("Update appointment status error:", error);
+
+            if (error.name === "CastError") {
+                return res.status(400).json({
+                    message: "Invalid appointment ID"
+                });
+            }
+
+            return res.status(500).json({
+                message: "Failed to update appointment status"
+            });
+        }
+    }
+);
+
+
 module.exports = router;

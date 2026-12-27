@@ -148,4 +148,36 @@ router.patch(
         }
     }
 );
+
+
+// Doctor views their upcoming appointments
+router.get(
+    "/doctor-queue",
+    authMiddleware,
+    authorizeRole("doctor"),
+    async (req, res) => {
+        try {
+            const appointments = await Appointment.find({
+                doctorId: req.user.userId,
+                clinicId: req.user.clinicId,
+                status: "booked",
+                appointmentDate: { $gte: new Date() }
+            })
+                .populate("patientId", "name email phone")
+                .sort({ appointmentDate: 1 });
+
+            return res.status(200).json({
+                message: "Doctor's appointment queue fetched successfully",
+                appointments
+            });
+
+        } catch (error) {
+            console.error("Doctor queue error:", error);
+
+            return res.status(500).json({
+                message: "Failed to fetch doctor's appointment queue"
+            });
+        }
+    }
+);
 module.exports = router;

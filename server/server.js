@@ -1,5 +1,8 @@
 
 require("dotenv").config();
+const dns = require("dns");
+dns.setServers(["8.8.8.8", "8.8.4.4"]);
+
 console.log("CLINICFLOW UPDATED SERVER.JS IS RUNNING");
 
 const express = require("express");

@@ -180,4 +180,37 @@ router.get(
         }
     }
 );
+
+
+
+
+// Receptionist views all appointments in their clinic
+router.get(
+    "/receptionist-queue",
+    authMiddleware,
+    authorizeRole("receptionist"),
+    async (req, res) => {
+        try {
+            const appointments = await Appointment.find({
+                clinicId: req.user.clinicId
+            })
+                .populate("patientId", "name email phone")
+                .populate("doctorId", "name email")
+                .sort({ appointmentDate: 1 });
+
+            return res.status(200).json({
+                message: "Receptionist appointment queue fetched successfully",
+                appointments
+            });
+
+        } catch (error) {
+            console.error("Receptionist queue error:", error);
+
+            return res.status(500).json({
+                message: "Failed to fetch receptionist appointment queue"
+            });
+        }
+    }
+);
+
 module.exports = router;

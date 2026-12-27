@@ -75,4 +75,32 @@ router.post(
     }
 );
 
+// Patient views their appointments
+router.get(
+    "/my-appointments",
+    authMiddleware,
+    authorizeRole("patient"),
+    async (req, res) => {
+        try {
+            const appointments = await Appointment.find({
+                patientId: req.user.userId,
+                clinicId: req.user.clinicId
+            })
+                .populate("doctorId", "name email")
+                .sort({ appointmentDate: 1 });
+
+            return res.status(200).json({
+                message: "Appointments fetched successfully",
+                appointments
+            });
+
+        } catch (error) {
+            console.error("Fetch appointments error:", error);
+
+            return res.status(500).json({
+                message: "Failed to fetch appointments"
+            });
+        }
+    }
+);
 module.exports = router;

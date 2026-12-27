@@ -103,4 +103,49 @@ router.get(
         }
     }
 );
+
+
+
+// Patient cancels their appointment
+router.patch(
+    "/:appointmentId/cancel",
+    authMiddleware,
+    authorizeRole("patient"),
+    async (req, res) => {
+        try {
+            const appointment = await Appointment.findOne({
+                _id: req.params.appointmentId,
+                patientId: req.user.userId,
+                clinicId: req.user.clinicId
+            });
+
+            if (!appointment) {
+                return res.status(404).json({
+                    message: "Appointment not found"
+                });
+            }
+
+            if (appointment.status !== "booked") {
+                return res.status(400).json({
+                    message: "Only booked appointments can be cancelled"
+                });
+            }
+
+            appointment.status = "cancelled";
+            await appointment.save();
+
+            return res.status(200).json({
+                message: "Appointment cancelled successfully",
+                appointment
+            });
+
+        } catch (error) {
+            console.error("Cancel appointment error:", error);
+
+            return res.status(500).json({
+                message: "Failed to cancel appointment"
+            });
+        }
+    }
+);
 module.exports = router;

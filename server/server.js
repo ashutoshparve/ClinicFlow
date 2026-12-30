@@ -60,9 +60,10 @@ async function startServer() {
         });
 
     } catch (error) {
-        console.error("MongoDB connection failed:", error.message);
-        process.exit(1);
-    }
+    console.error("MongoDB connection failed:");
+    console.error(error);
+    process.exit(1);
+}
 }
 
 startServer();

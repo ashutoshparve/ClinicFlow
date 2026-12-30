@@ -7,6 +7,7 @@ console.log("CLINICFLOW UPDATED SERVER.JS IS RUNNING");
 
 const express = require("express");
 const mongoose = require("mongoose");
+const cors = require("cors");
 const authRoutes = require("./routes/authRoutes");
 const appointmentRoutes = require("./routes/appointmentRoutes");
 
@@ -27,6 +28,8 @@ app.get("/api/auth/test", (req, res) => {
 const PORT = process.env.PORT || 5000;
 
 // Middleware
+// Middleware
+app.use(cors());
 app.use(express.json());
 
 
